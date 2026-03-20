@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Cansionero Javi Pro</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/fuse.js@6.6.2"></script>
+    
+    <script src="./canciones.js"></script>
+
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#FF6B6B">
+    <link rel="icon" type="image/png" href="./icono.png">
+
+    <style>
+        /* --- Variables de Diseño JP-NOISIC --- */
+        :root {
+            --bg-deep: #000000;
+            --bg-card: #121212;
+            --bg-control: #1a1a1a;
+            --accent: #FF6B6B;
+            --text-main: #FFFFFF;
+            --text-sec: #B3B3B3;
+            --chord: #F39C12;
+            --nav-bg: #080808;
+            --border: #2A2A2A;
+        }
+
+        /* --- CORRECCIÓN GLOBAL DE BORDES (BOX-SIZING) --- */
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0;
+            -webkit-tap-highlight-color: transparent; 
+        }
+        
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: var(--bg-deep); color: var(--text-main); 
+            overflow-x: hidden;
+            padding-bottom: 110px; /* Espacio para la barra inferior */
+        }
+
+        /* --- Estilos de Vistas --- */
+        .view { display: none; min-height: 100vh; animation: fadeIn 0.2s ease; }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* --- Cabeceras --- */
+        header { 
+            padding: 20px 15px 10px; position: sticky; top: 0; 
+            background: rgba(0,0,0,0.95); backdrop-filter: blur(10px); z-index: 100;
+        }
+
+        .header-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .header-title h2 { font-size: 24px; color: var(--accent); font-weight: 800; }
+
+        .search-box { 
+            background: var(--bg-control); border-radius: 25px; 
+            display: flex; align-items: center; padding: 10px 15px;
+            border: 1px solid var(--border);
+        }
+        .search-box:focus-within { border-color: var(--accent); }
+        .search-box input { 
+            background: transparent; border: none; color: #fff; 
+            flex: 1; margin-left: 10px; outline: none; font-size: 16px; 
+        }
+        .search-box i { color: var(--text-sec); font-size: 16px; }
+
+        .stats-count { padding: 5px 15px 0; font-size: 11px; color: var(--text-sec); }
+
+        /* --- DISEÑO DE TARJETAS (CENTRADO TOTAL) --- */
+        .artist-grid { 
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px; 
+            padding: 10px;
+            width: 100%;
+            justify-content: center; /* Centra las tarjetas perfectamente */
+        }
+
+        .artist-card { 
+            background: var(--bg-card); 
+            border-radius: 10px; 
+            padding: 12px 5px; 
+            text-align: center; 
+            border: 1px solid var(--border);
+            display: flex; 
+            flex-direction: column; 
+            align-items: center;
+            width: 31%; /* Asegura que 3 tarjetas quepan con sus gaps */
+            min-width: 90px;
+            transition: transform 0.2s;
+        }
+        .artist-card:active { transform: scale(0.95); background: #1a1a1a; }
+
+        .artist-photo { 
+            width: 42px; height: 42px; background: #222; 
+            border-radius: 50%; display: flex; justify-content: center; 
+            align-items: center; margin-bottom: 8px; color: var(--accent); font-size: 18px;
+        }
+
+        .artist-card h4 { 
+            font-size: 10px; margin: 0; width: 95%;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; 
+            color: var(--text-main);
+        }
+
+        /* --- Lista de Canciones --- */
+        .song-list { padding: 0 15px; }
+        .song-item { 
+            display: flex; align-items: center; 
+            padding: 14px 0; border-bottom: 1px solid var(--border); 
+            cursor: pointer;
+        }
+        .song-item:active { background: #111; }
+        .song-index { width: 30px; color: var(--text-sec); font-size: 14px; text-align: center; }
+        .song-item i.fa-music { color: var(--accent); font-size: 18px; margin: 0 15px; }
+        .song-info h4 { font-size: 16px; margin: 0; color: var(--text-main); }
+        .song-info p { margin: 4px 0 0; font-size: 13px; color: var(--text-sec); }
+
+        /* --- Visor de Canción (Lyrics) --- */
+        .detail-header { 
+            display: flex; justify-content: space-between; align-items: center; 
+            padding: 15px; background: var(--nav-bg); 
+            position: sticky; top: 0; z-index: 101;
+            border-bottom: 1px solid var(--border);
+        }
+        .detail-header h3 { font-size: 18px; margin:0; text-align:center; flex:1; }
+        .detail-header small { color: var(--text-sec); display: block; font-size: 12px; }
+        .detail-header i { font-size: 20px; padding: 10px; color: var(--text-sec); }
+        .detail-header i.active-heart { color: var(--accent); }
+
+        .controls-bar { 
+            display: flex; flex-wrap: wrap; justify-content: center; 
+            gap: 6px; padding: 10px; background: var(--bg-control); 
+            position: sticky; top: 58px; z-index: 90; border-bottom: 1px solid var(--border);
+        }
+        
+        .btn-tool {
+            background: #252525; color: #fff; border: 1px solid #444;
+            padding: 8px; border-radius: 6px; font-size: 12px; font-weight: bold;
+            min-width: 55px; cursor: pointer;
+        }
+        .btn-active { background: var(--accent) !important; border-color: var(--accent); }
+
+        /* >>> SOLUCIÓN ACORDES ALINEADOS <<< */
+        .lyrics-box { 
+            padding: 20px; 
+            font-family: 'Courier New', Courier, monospace; /* Fuente de ancho fijo obligatoria */
+            white-space: pre; /* Mantiene espacios y saltos exactos */
+            font-size: 16px; 
+            line-height: 1.8;
+            width: 100%;
+            overflow-x: auto; /* Permite deslizar si la línea es más ancha que el móvil */
+            background: #000;
+        }
+        .chord { color: var(--chord); font-weight: bold; font-family: inherit; }
+
+        /* --- Navegación Inferior --- */
+        nav { 
+            position: fixed; bottom: 0; width: 100%; 
+            background: var(--nav-bg); 
+            display: flex; flex-direction: column; /* Para poner la firma abajo */
+            justify-content: space-around; 
+            padding: 10px 0 20px; 
+            border-top: 1px solid var(--border); 
+            z-index: 200;
+        }
+        
+        .nav-items-row {
+            display: flex; justify-content: space-around; width: 100%;
+            margin-bottom: 10px;
+        }
+        
+        .nav-item { 
+            display: flex; flex-direction: column; align-items: center; 
+            color: var(--text-sec); font-size: 11px; width: 25%; cursor: pointer;
+        }
+        .nav-item i { font-size: 20px; margin-bottom: 4px; }
+        .nav-item.active { color: var(--text-main); }
+        .nav-item.active i { color: var(--accent); }
+
+        /* >>> TU FIRMA DE AUTOR (JavierSL) <<< */
+        .credits {
+            text-align: center;
+            font-size: 9px;
+            color: #444; /* Color sutil para no distraer */
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            padding-bottom: 5px;
+        }
+        .credits b { color: var(--accent); } /* Resaltar tu nombre */
+
+    </style>
+</head>
+<body>
+
+<section id="artistsView" class="view">
+    <header>
+        <div class="header-title"><h2>Cantantes</h2> <i class="fas fa-ellipsis-v"></i></div>
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="artistSearch" placeholder="Buscar artista...">
+        </div>
+    </header>
+    <div class="artist-grid" id="artistGrid"></div>
+</section>
+
+<section id="searchView" class="view active">
+    <header>
+        <div class="header-title"><h2>Cansionero Javi Pro</h2> <i class="fas fa-sync-alt" onclick="location.reload()"></i></div>
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="mainSearch" placeholder="Buscar canción...">
+        </div>
+        <div id="statsCount" class="stats-count">Cargando base de datos...</div>
+    </header>
+    <div id="songList" class="song-list"></div>
+</section>
+
+<section id="favoritesView" class="view">
+    <header><div class="header-title"><h2>Mis Favoritos</h2> <i class="fas fa-heart" style="color:var(--accent)"></i></div></header>
+    <div id="favoritesList" class="song-list"></div>
+</section>
+
+<section id="detailView" class="view">
+    <div class="detail-header">
+        <i class="fas fa-chevron-down" onclick="stopScroll(); switchView('searchView', 1)"></i>
+        <div>
+            <h3 id="detTitle">Título</h3>
+            <small id="detArtist">Artista</small>
+        </div>
+        <i class="far fa-heart" id="favIcon" onclick="toggleFav()"></i>
+    </div>
+    
+    <div class="controls-bar">
+        <button class="btn-tool" onclick="changeFontSize(-2)">A -</button>
+        <button class="btn-tool" onclick="changeFontSize(2)">A +</button>
+        <button class="btn-tool" onclick="transpose(-1)">♭ Tono</button>
+        <button class="btn-tool" onclick="transpose(1)"># Tono</button>
+        <button class="btn-tool" id="scrollBtn" onclick="toggleScroll()">Scroll</button>
+    </div>
+
+    <div class="lyrics-box" id="lyrics"></div>
+</section>
+
+<nav>
+    <div class="nav-items-row">
+        <div class="nav-item" onclick="switchView('artistsView', 0)">
+            <i class="fas fa-users"></i>
+            <span>Artistas</span>
+        </div>
+        <div class="nav-item active" onclick="switchView('searchView', 1)">
+            <i class="fas fa-search"></i>
+            <span>Buscar</span>
+        </div>
+        <div class="nav-item" onclick="switchView('favoritesView', 2)">
+            <i class="fas fa-heart"></i>
+            <span>Favoritos</span>
+        </div>
+    </div>
+    
+    <div class="credits">Desarrollado por <b>JavierSL</b></div>
+</nav>
+
+<script>
+    let db = [], currentSongs = [], favorites = JSON.parse(localStorage.getItem('jp_favs')) || [];
+    let fuse, currentId = null, scrollInterval = null, isScrolling = false;
+    let currentFontSize = 16;
+
+    // Inicialización de la base de datos externa
+    function init() {
+        if (typeof datosCanciones !== 'undefined') {
+            db = datosCanciones.map((s, i) => ({ 
+                id: i, 
+                title: s.titulo, 
+                artist: s.artista, 
+                content: s.cancion || s.letra || "No disponible"
+            }));
+
+            fuse = new Fuse(db, { keys: ['title', 'artist'], threshold: 0.4 });
+            document.getElementById('statsCount').innerText = `${db.length} canciones cargadas`;
+            renderSongs(db.slice(0, 50));
+            renderArtists();
+        } else {
+            document.getElementById('statsCount').innerHTML = "<span style='color:red;'>Error: canciones.js no encontrado.</span>";
+        }
+    }
+
+    // Navegación entre pestañas
+    function switchView(id, idx) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        
+        if (idx !== null) {
+            document.querySelectorAll('.nav-item').forEach((n, i) => n.classList.toggle('active', i === idx));
+        }
+        
+        if (id === 'favoritesView') renderFavs();
+        window.scrollTo(0, 0);
+    }
+
+    // Renderizar Artistas (3 columnas centradas)
+    function renderArtists() {
+        const counts = {}; db.forEach(s => counts[s.artist] = (counts[s.artist] || 0) + 1);
+        const artists = Object.keys(counts).sort();
+        
+        document.getElementById('artistGrid').innerHTML = artists.map(a => `
+            <div class="artist-card" onclick="filterBy('${a}')">
+                <div class="artist-photo"><i class="fas fa-microphone"></i></div>
+                <h4>${a}</h4>
+                <span>${counts[a]} Temas</span>
+            </div>`).join('');
+    }
+
+    // Renderizar Lista de Canciones
+    function renderSongs(list, target = 'songList') {
+        currentSongs = list;
+        document.getElementById(target).innerHTML = list.map((s, i) => `
+            <div class="song-item" onclick="openSong(${i})">
+                <span class="song-index">${i + 1}</span>
+                <i class="fas fa-music"></i>
+                <div class="song-info">
+                    <h4>${s.title}</h4>
+                    <p>${s.artist} ${favorites.includes(s.id) ? '<i class="fas fa-heart" style="color:var(--accent); margin-left:5px; font-size:10px;"></i>' : ''}</p>
+                </div>
+            </div>`).join('');
+    }
+
+    function renderFavs() {
+        const favs = db.filter(s => favorites.includes(s.id));
+        if (favs.length === 0) {
+            document.getElementById('favoritesList').innerHTML = '<p style="text-align:center; padding:50px; color:gray;">No tienes favoritos aún.</p>';
+        } else {
+            renderSongs(favs, 'favoritesList');
+        }
+    }
+
+    function filterBy(name) {
+        renderSongs(db.filter(s => s.artist === name));
+        switchView('searchView', 1);
+        document.getElementById('mainSearch').value = name;
+    }
+
+    // Abrir visor de letra
+    function openSong(idx) {
+        const s = currentSongs[idx]; currentId = s.id;
+        document.getElementById('detTitle').innerText = s.title;
+        document.getElementById('detArtist').innerText = s.artist;
+        
+        // Escapar HTML y resaltar acordes (manteniendo white-space: pre)
+        let txt = s.content.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        txt = txt.replace(/\b([CDEFGAB][#b]?(m|sus|maj|dim|add)?[1-9]?)\b/g, '<span class="chord">$1</span>');
+        
+        document.getElementById('lyrics').innerHTML = txt;
+        document.getElementById('lyrics').style.fontSize = currentFontSize + "px";
+        updateFavIcon();
+        switchView('detailView', null);
+    }
+
+    // CORRECCIÓN TOTAL DEL ZOOM (changeFontSize)
+    function changeFontSize(n) {
+        currentFontSize += n;
+        if (currentFontSize < 8) currentFontSize = 8;
+        if (currentFontSize > 40) currentFontSize = 40;
+        document.getElementById('lyrics').style.fontSize = currentFontSize + "px";
+    }
+
+    // Favoritos
+    function toggleFav() {
+        if (favorites.includes(currentId)) favorites = favorites.filter(id => id !== currentId);
+        else favorites.push(currentId);
+        localStorage.setItem('jp_favs', JSON.stringify(favorites));
+        updateFavIcon();
+    }
+
+    function updateFavIcon() {
+        const icon = document.getElementById('favIcon');
+        icon.className = favorites.includes(currentId) ? 'fas fa-heart' : 'far fa-heart';
+        icon.style.color = favorites.includes(currentId) ? 'var(--accent)' : '#fff';
+    }
+
+    // Transposición y Auto-Scroll
+    function transpose(n) {
+        const notes = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+        document.querySelectorAll('.chord').forEach(el => {
+            let t = el.innerText;
+            let m = t.match(/^[CDEFGAB][#b]?/);
+            if (!m) return;
+            let note = m[0].replace('Db','C#').replace('Eb','D#').replace('Gb','F#').replace('Ab','G#').replace('Bb','A#');
+            let i = notes.indexOf(note);
+            if (i !== -1) el.innerText = notes[(i + n + 12) % 12] + t.substring(m[0].length);
+        });
+    }
+
+    function toggleScroll() {
+        if (isScrolling) stopScroll();
+        else startScroll();
+    }
+
+    function startScroll() {
+        isScrolling = true;
+        document.getElementById('scrollBtn').classList.add('btn-active');
+        scrollInterval = setInterval(() => { window.scrollBy(0, 1); }, 60);
+    }
+
+    function stopScroll() {
+        isScrolling = false;
+        clearInterval(scrollInterval);
+        document.getElementById('scrollBtn').classList.remove('btn-active');
+    }
+
+    // Buscadores
+    document.getElementById('mainSearch').addEventListener('input', e => {
+        const v = e.target.value;
+        if (v.length > 1) {
+            const results = fuse.search(v).map(r => r.item);
+            renderSongs(results.slice(0, 50));
+        } else {
+            renderSongs(db.slice(0, 50));
+        }
+    });
+
+    document.getElementById('artistSearch').addEventListener('input', e => renderArtists(e.target.value));
+
+    // Registro del Service Worker para funcionamiento offline
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js')
+            .then(() => console.log('JP-NOISIC Pro: Registrado con JavierSL sw.js'))
+            .catch(err => console.error('Error JavierSL sw.js', err));
+    }
+
+    window.onload = init;
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "JP-NOISIC Pro",
+  "short_name": "JP-NOISIC",
+  "description": "El cancionero Pro para músicos y adoradores.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#FF6B6B",
+  "icons": [
+    {
+      "src": "./icono.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icono.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
